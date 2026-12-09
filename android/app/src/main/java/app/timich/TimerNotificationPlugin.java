@@ -52,6 +52,15 @@ public class TimerNotificationPlugin extends Plugin {
     static final String PREFS = "timich-native";
     static final String ACTIONS = "actions";
     static final String ACTION_START = "app.timich.START";
+    // что сейчас в уведомлении — чтобы кнопки могли перерисовать его без приложения
+    static final String N_SHOWN = "nShown";
+    static final String N_TASK = "nTask";
+    static final String N_TITLE = "nTitle";
+    static final String N_TEXT = "nText";
+    static final String N_COLOR = "nColor";
+    static final String N_PAUSED = "nPaused";
+    static final String N_BASE = "nBase"; // идёт: момент, от которого считает хронометр (весь подход)
+    static final String N_ELAPSED = "nElapsed"; // на паузе: сколько набрано
 
     // живой экземпляр — чтобы нажатия вне приложения сразу доходили до открытого приложения
     static TimerNotificationPlugin instance;
@@ -144,12 +153,38 @@ public class TimerNotificationPlugin extends Plugin {
     }
 
     private void doShow(PluginCall call) {
-        post(getContext(), call.getString("title", "Таймер"), call.getString("text", ""),
-            call.getLong("start", System.currentTimeMillis()), call.getString("color", "#d71921"));
+        prefs(getContext()).edit()
+            .putBoolean(N_SHOWN, true)
+            .putString(N_TASK, call.getString("taskId"))
+            .putString(N_TITLE, call.getString("title", "Таймер"))
+            .putString(N_TEXT, call.getString("text", ""))
+            .putString(N_COLOR, call.getString("color", "#d71921"))
+            .putBoolean(N_PAUSED, Boolean.TRUE.equals(call.getBoolean("paused", false)))
+            .putLong(N_BASE, call.getLong("start", System.currentTimeMillis()))
+            .putLong(N_ELAPSED, call.getLong("elapsed", 0L))
+            .apply();
+        post(getContext());
         call.resolve();
     }
 
-    static void post(Context ctx, String title, String text, long start, String color) {
+    static Intent button(Context ctx, String kind) {
+        return new Intent(ctx, TimerStopReceiver.class).setAction("app.timich.N_" + kind).putExtra(TimerStopReceiver.KIND, kind);
+    }
+
+    static String clock(long ms) {
+        long s = ms / 1000, h = s / 3600, m = s % 3600 / 60;
+        return h > 0 ? String.format(java.util.Locale.US, "%d:%02d:%02d", h, m, s % 60) : String.format(java.util.Locale.US, "%02d:%02d", m, s % 60);
+    }
+
+    /** Уведомление из сохранённого состояния: идёт — хронометр и «Стоп», на паузе — замершее время и «Старт» */
+    static void post(Context ctx) {
+        SharedPreferences p = prefs(ctx);
+        if (!p.getBoolean(N_SHOWN, false)) return;
+        String title = p.getString(N_TITLE, "Таймер");
+        String text = p.getString(N_TEXT, "");
+        String color = p.getString(N_COLOR, "#d71921");
+        boolean paused = p.getBoolean(N_PAUSED, false);
+        long start = p.getLong(N_BASE, System.currentTimeMillis());
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL) == null) {
             NotificationChannel ch = new NotificationChannel(CHANNEL, "Идущий таймер", NotificationManager.IMPORTANCE_LOW);
@@ -158,24 +193,27 @@ public class TimerNotificationPlugin extends Plugin {
             nm.createNotificationChannel(ch);
         }
 
-        Intent stop = new Intent(ctx, TimerStopReceiver.class);
-        PendingIntent stopPi = PendingIntent.getBroadcast(ctx, 1, stop, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        int f = PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT;
+        PendingIntent togglePi = PendingIntent.getBroadcast(ctx, 1, button(ctx, paused ? "resume" : "pause"), f);
+        PendingIntent finishPi = PendingIntent.getBroadcast(ctx, 2, button(ctx, "finish"), f);
+        String line = paused ? "На паузе · " + clock(p.getLong(N_ELAPSED, 0)) + (text.isEmpty() ? "" : " · " + text) : text;
 
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_timer)
             .setContentTitle(title)
-            .setContentText(text)
+            .setContentText(line)
             .setColor(parseColor(color))
             .setWhen(start)
-            .setShowWhen(true)
-            .setUsesChronometer(true)
+            .setShowWhen(!paused)
+            .setUsesChronometer(!paused)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
             .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(openApp(ctx, 0))
-            .addAction(0, "Сохранить", stopPi);
+            .addAction(0, paused ? "Старт" : "Стоп", togglePi)
+            .addAction(0, "Завершить", finishPi);
 
         try {
             NotificationManagerCompat.from(ctx).notify(NOTIFICATION_ID, b.build());
@@ -200,6 +238,7 @@ public class TimerNotificationPlugin extends Plugin {
 
     @PluginMethod
     public void hide(PluginCall call) {
+        prefs(getContext()).edit().putBoolean(N_SHOWN, false).apply();
         NotificationManagerCompat.from(getContext()).cancel(NOTIFICATION_ID);
         call.resolve();
     }

@@ -42,12 +42,16 @@ public class TimerWidget extends AppWidgetProvider {
         long now = System.currentTimeMillis();
         if (p.getBoolean(RUNNING, false)) {
             TimerNotificationPlugin.pushAction(ctx, "stop", null, now);
-            p.edit().putBoolean(RUNNING, false).apply();
+            p.edit().putBoolean(RUNNING, false).putBoolean(TimerNotificationPlugin.N_SHOWN, false).apply();
             NotificationManagerCompat.from(ctx).cancel(TimerNotificationPlugin.NOTIFICATION_ID);
         } else if (task != null) {
             TimerNotificationPlugin.pushAction(ctx, "start", task, now);
-            p.edit().putBoolean(RUNNING, true).putLong(START, now).apply();
-            TimerNotificationPlugin.post(ctx, p.getString(TITLE, "Таймер"), p.getString(TEXT, ""), now, p.getString(COLOR, "#d71921"));
+            p.edit().putBoolean(RUNNING, true).putLong(START, now)
+                .putBoolean(TimerNotificationPlugin.N_SHOWN, true).putString(TimerNotificationPlugin.N_TASK, task)
+                .putString(TimerNotificationPlugin.N_TITLE, p.getString(TITLE, "Таймер")).putString(TimerNotificationPlugin.N_TEXT, p.getString(TEXT, ""))
+                .putString(TimerNotificationPlugin.N_COLOR, p.getString(COLOR, "#d71921"))
+                .putBoolean(TimerNotificationPlugin.N_PAUSED, false).putLong(TimerNotificationPlugin.N_BASE, now).apply();
+            TimerNotificationPlugin.post(ctx);
         }
         updateAll(ctx);
         TimerNotificationPlugin.notifyApp();
