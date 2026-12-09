@@ -21,10 +21,11 @@ const toMs = (h: string, m: string) => ((Number(h) || 0) * 60 + (Number(m) || 0)
 
 /** Шторка дела: таймер и помодоро, добавить время вручную, история отрезков */
 export function TaskSheet({ id }: { id: string }) {
-  const { tasks, projects, entries: all, pomo, prefs, openTask, start, stop, startPomo, addTime, updateTask, deleteTask, deleteEntry, paused } = useStore()
+  const { tasks, projects, entries: all, pomo, prefs, openTask, start, stop, startPomo, addTime, updateTask, updateEntry, deleteTask, deleteEntry, paused } = useStore()
   const now = useNow()
   const task = tasks.find((t) => t.id === id)
   const unit = unitOf(task?.unit) // материал: в чём считается (страницы, уроки…)
+  const [done, setDone] = useState('') // материал: сколько пройдено за этот подход
   const [h, setH] = useState('')
   const [m, setM] = useState('')
   const [day, setDay] = useState(dateInput(Date.now()))
@@ -133,10 +134,36 @@ export function TaskSheet({ id }: { id: string }) {
               сегодня {human(today)} · всего {human(total)}
             </div>
           </div>
-          <PlayButton big on={on} onClick={() => (on ? stop() : start(id))} />
+          <PlayButton
+            big
+            on={on}
+            onClick={() => {
+              if (!on) return start(id)
+              // стоп = записать: время уже в истории, у материала — ещё и пройденное
+              if (task.pages && run && Number(done) > 0) updateEntry(run.id, { pages: Number(done) })
+              stop(Date.now())
+              setDone('')
+            }}
+          />
         </div>
       )}
-      {tab === 'timer' && sessionIds.length > 0 && <SessionRow ids={sessionIds} lastId={sessionIds[sessionIds.length - 1]} book={!!task.pages} unit={unit} running={on} left={task.pages ? task.pages - pagesRead : undefined} />}
+      {tab === 'timer' && on && !!task.pages && (
+        <div className="mb-5">
+          <input
+            className="field font-dot text-2xl font-bold"
+            inputMode="numeric"
+            placeholder={`Пройдено ${unit.many}`}
+            value={done}
+            onChange={(e) => setDone(e.target.value.replace(/\D/g, '').slice(0, 5))}
+          />
+          {Number(done) > task.pages - pagesRead && (
+            <div className="mt-3 text-sm text-red">
+              Осталось {count(Math.max(0, task.pages - pagesRead), unit)}, а вы вводите {Number(done)}. Материал станет длиннее — это ошибка?
+            </div>
+          )}
+          <div className="label mt-2 text-muted">запишется, когда остановишь таймер</div>
+        </div>
+      )}
 
       {tab === 'pomo' && (
         <div className="mb-5 flex items-center gap-4 rounded-3xl bg-card-2 p-4">
