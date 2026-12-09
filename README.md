@@ -11,6 +11,7 @@
 
 [![Release](https://img.shields.io/github/v/release/rozev-and/Trackich?style=flat-square&color=d71921&label=%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F)](https://github.com/rozev-and/Trackich/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/rozev-and/Trackich/total?style=flat-square&color=333&label=%D1%81%D0%BA%D0%B0%D1%87%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D0%B9)](https://github.com/rozev-and/Trackich/releases)
+[![License](https://img.shields.io/badge/license-PolyForm_NC-333?style=flat-square)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-333?style=flat-square&logo=android&logoColor=white)](https://github.com/rozev-and/Trackich/releases/latest/download/TRACKICH.apk)
 
 **Русский** · [English](README.en.md)
@@ -64,3 +65,11 @@ npm run app:apk    # APK в TRACKICH.apk
 ```
 
 React, TypeScript, Vite, Tailwind, Capacitor.
+
+<br>
+
+<div align="center">
+
+<sub>Сделал <a href="https://github.com/rozev-and">@rozev-and</a> · <a href="LICENSE">PolyForm Noncommercial 1.0.0</a></sub>
+
+</div>
