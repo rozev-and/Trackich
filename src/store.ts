@@ -242,7 +242,8 @@ export const useStore = create<State>()((set, get) => ({
     const open = s.entries.find((e) => e.end === null)
     const now = Date.now()
     const entries = closeRunning(s.entries, at ?? now)
-    if (at !== undefined) return set({ entries, pomo: null, paused: null })
+    // в этой версии пауз нет: стоп всегда записывает время и заканчивает
+    if (at !== undefined || import.meta.env.VITE_RELEASE_TAG === 'p') return set({ entries, pomo: null, paused: null })
     // пауза: отрезок закрыт, но подход (все отрезки дела) ждёт «сохранить» или «очистить»
     const prev = s.paused
     const ids = open ? [...(prev && prev.taskId === open.taskId ? prev.ids : []), open.id] : []
@@ -382,7 +383,7 @@ async function readKey<T>(key: string): Promise<T | null> {
 export async function hydrate() {
   const [d, l, p, profile] = await Promise.all([readKey<Data>(DATA_KEY), readKey<Partial<Look>>(LOOK_KEY), readKey<Partial<Prefs>>(PREFS_KEY), readKey<Profile>(PROFILE_KEY)])
   useStore.setState({
-    ...(d ? { projects: d.projects ?? [], tasks: d.tasks ?? [], entries: d.entries ?? [], pomo: d.pomo ?? null, paused: d.paused ?? null } : {}),
+    ...(d ? { projects: d.projects ?? [], tasks: d.tasks ?? [], entries: d.entries ?? [], pomo: d.pomo ?? null, paused: null } : {}),
     ...(l ? { look: { ...DEFAULT_LOOK, ...l } } : {}),
     ...(p ? { prefs: { ...DEFAULT_PREFS, ...p } } : {}),
     // профиль сломан, но проекты есть — это не новый пользователь: заводим профиль-заглушку вместо знакомства

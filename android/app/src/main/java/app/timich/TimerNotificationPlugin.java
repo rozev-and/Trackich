@@ -194,7 +194,7 @@ public class TimerNotificationPlugin extends Plugin {
         }
 
         int f = PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT;
-        PendingIntent togglePi = PendingIntent.getBroadcast(ctx, 1, button(ctx, paused ? "resume" : "pause"), f);
+
         PendingIntent finishPi = PendingIntent.getBroadcast(ctx, 2, button(ctx, "finish"), f);
         String line = paused ? "На паузе · " + clock(p.getLong(N_ELAPSED, 0)) + (text.isEmpty() ? "" : " · " + text) : text;
 
@@ -212,8 +212,7 @@ public class TimerNotificationPlugin extends Plugin {
             .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(openApp(ctx, 0))
-            .addAction(0, paused ? "Старт" : "Стоп", togglePi)
-            .addAction(0, "Завершить", finishPi);
+            .addAction(0, "Стоп", finishPi); // в этой версии пауз нет: стоп записывает время
 
         try {
             NotificationManagerCompat.from(ctx).notify(NOTIFICATION_ID, b.build());

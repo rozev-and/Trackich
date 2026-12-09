@@ -126,8 +126,8 @@ export function TaskSheet({ id }: { id: string }) {
         <div className="mb-5 flex items-center gap-4 rounded-3xl bg-card-2 p-4">
           <div className="min-w-0 flex-1">
             {/* крупно — текущий подход (идёт или на паузе; не начат — нули), мелко внизу — сегодня и всего */}
-            <div className="label mb-2 text-muted">{on ? 'Идёт сейчас' : sessionIds.length ? 'На паузе' : 'Сейчас'}</div>
-            <div className={on ? 'text-red' : sessionIds.length ? '' : 'text-muted'}>
+            <div className="label mb-2 text-muted">{on ? 'Идёт сейчас' : 'Сейчас'}</div>
+            <div className={on ? 'text-red' : 'text-muted'}>
               <span className="font-dot text-4xl font-bold tabular-nums">{clock(sessionMs)}</span>
             </div>
             <div className="label mt-2 text-muted">
@@ -183,7 +183,6 @@ export function TaskSheet({ id }: { id: string }) {
           <PlayButton big on={!!myPomo && myPomo.frozen === undefined} onClick={() => (myPomo && myPomo.frozen === undefined ? stop() : startPomo(id))} />
         </div>
       )}
-      {tab === 'pomo' && sessionIds.length > 0 && <SessionRow ids={sessionIds} lastId={sessionIds[sessionIds.length - 1]} book={!!task.pages} unit={unit} running={on} left={task.pages ? task.pages - pagesRead : undefined} />}
 
       {tab === 'add' && (
         <div className="mb-5">
@@ -472,7 +471,7 @@ function WorkBlock({ id, rate, fallback, ms, currency }: { id: string; rate?: nu
 }
 
 /** Подход: «Сохранить» — оставить время (и завершить, если идёт), «Очистить» — удалить все отрезки подхода; у материала — сколько пройдено */
-function SessionRow({ ids, lastId, book, unit, running, left }: { ids: string[]; lastId: string; book: boolean; unit: Unit; running: boolean; left?: number }) {
+export function SessionRow({ ids, lastId, book, unit, running, left }: { ids: string[]; lastId: string; book: boolean; unit: Unit; running: boolean; left?: number }) {
   const { updateEntry, dropSession, stop, setPaused } = useStore()
   const [val, setVal] = useState('')
   return (
