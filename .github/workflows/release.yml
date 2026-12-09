@@ -25,7 +25,7 @@ jobs:
       TAG: ${{ github.ref_name }}
       KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0 # нужны ветки — проверить, откуда тег
 
@@ -61,10 +61,10 @@ jobs:
           echo "::error::Нет секрета ANDROID_KEYSTORE — без ключа APK не встанет поверх установленного"
           exit 1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
@@ -88,9 +88,23 @@ jobs:
           TRACKICH_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           VERSION: ${{ steps.tag.outputs.version }}
         run: |
-          echo "$KEYSTORE" | base64 -d > "$TRACKICH_KEYSTORE"
+          # ключ из секрета: переносы и пробелы (попадают при копировании из Блокнота) выкидываем
+          if ! printf '%s' "$KEYSTORE" | tr -d '\r\n\t ' | base64 -d > "$TRACKICH_KEYSTORE" 2>/dev/null; then
+            echo "::error::ANDROID_KEYSTORE испорчен — это не base64 файла ключа. Скопируй его заново"; exit 1
+          fi
+          echo "Ключ: $(wc -c < "$TRACKICH_KEYSTORE") байт"
+          # пароль и имя ключа проверяем заранее — с понятной ошибкой, а не в недрах gradle
+          if ! keytool -list -keystore "$TRACKICH_KEYSTORE" -storepass "$TRACKICH_KEYSTORE_PASSWORD" -alias "$TRACKICH_KEY_ALIAS" > /dev/null 2> keytool.err; then
+            echo "::error::Ключ не открылся: $(head -c 300 keytool.err | tr '\n' ' '). Проверь ANDROID_KEYSTORE_PASSWORD и ANDROID_KEY_ALIAS"; exit 1
+          fi
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+          if ! ./gradlew assembleRelease --no-daemon > gradle.log 2>&1; then
+            tail -n 80 gradle.log
+            # причину — заметной строкой (видна в сводке сборки)
+            why="$(grep -A6 'What went wrong' gradle.log | tr '\n' ' ' | head -c 600)"
+            echo "::error::gradle: ${why:-$(tail -n 5 gradle.log | tr '\n' ' ' | head -c 600)}"
+            rm -f "$TRACKICH_KEYSTORE"; exit 1
+          fi
           rm -f "$TRACKICH_KEYSTORE"
           mkdir -p ../out
           cp app/build/outputs/apk/release/app-release.apk ../out/TRACKICH.apk
