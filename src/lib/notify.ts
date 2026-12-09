@@ -3,6 +3,7 @@ import { App } from '@capacitor/app'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { useStore, running, save } from '../store'
 import { periodStart, sumMs } from './time'
+import { appUpdate } from './updates'
 
 /**
  * Свой плагин Android (android/app/src/main/java/app/timich/TimerNotificationPlugin.java):
@@ -28,6 +29,8 @@ const Native = registerPlugin<TimerNotification>('TimerNotification')
 const ID_LONG = 50
 const ID_POMO = 60
 const ID_DAILY = 100 // 100…106 — на неделю вперёд
+const ID_UPDATE = 70
+const UPD_NOTIFIED = 'trackich-upd-notified' // о какой версии уже сказали — по одному уведомлению на версию
 
 /** Применить нажатия, сделанные вне приложения: в виджете, в уведомлении, на ярлыке */
 async function pullActions() {
@@ -84,6 +87,23 @@ export async function startNotifications() {
     const p = await LocalNotifications.checkPermissions()
     if (p.display !== 'granted') await LocalNotifications.requestPermissions()
   }
+  // новая версия на GitHub: при открытии приложения — одно уведомление на версию, нажатие открывает страницу с APK
+  const checkUpdate = async () => {
+    const r = await appUpdate()
+    if (!r || localStorage.getItem(UPD_NOTIFIED) === r.v) return
+    localStorage.setItem(UPD_NOTIFIED, r.v)
+    await ensurePermission()
+    await LocalNotifications.schedule({
+      notifications: [{ id: ID_UPDATE, title: `Вышла версия ${r.v}`, body: 'Нажми, чтобы скачать. Данные сохранятся', channelId: 'alerts', smallIcon: 'ic_stat_timer', extra: { url: r.url } }],
+    })
+  }
+  void LocalNotifications.addListener('localNotificationActionPerformed', (e) => {
+    const url = e.notification.extra?.url
+    if (e.notification.id === ID_UPDATE && typeof url === 'string' && url.startsWith('https://github.com/')) window.open(url, '_blank')
+  })
+  void checkUpdate().catch(() => {})
+  App.addListener('resume', () => void checkUpdate().catch(() => {}))
+
   const schedule = async (id: number, at: number, title: string, body: string) => {
     await LocalNotifications.cancel({ notifications: [{ id }] })
     if (at <= Date.now()) return
