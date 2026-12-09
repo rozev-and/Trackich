@@ -97,6 +97,7 @@ export interface Prefs {
   pomoWork: number // минуты
   pomoRest: number
   currency: string
+  autoCopy: boolean // копия данных в папке телефона — переживает удаление приложения
 }
 
 /** Раздел настроек: открывается отдельной страницей со стрелкой «назад» */
@@ -163,7 +164,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 export const PROJECT_COLORS = ['#d71921', '#ff6a13', '#ffc21a', '#2fbf5b', '#14b8a6', '#2f6bff', '#8b5cf6', '#ff3d7f', '#9ca3af']
 
 const DEFAULT_LOOK: Look = { mode: 'dark', palette: 'nothing', accent: null, blocks: null, radius: 1, scale: 1.1, textFont: null, digitFont: 'doto', avatarUser: 'circle', avatarProject: 'squircle', avatarTask: 'circle' }
-const DEFAULT_PREFS: Prefs = { homeSort: 'name', taskSort: 'name', longRunH: 3, dailyAt: null, pomoWork: 25, pomoRest: 5, currency: '₽' }
+const DEFAULT_PREFS: Prefs = { homeSort: 'name', taskSort: 'name', longRunH: 3, dailyAt: null, pomoWork: 25, pomoRest: 5, currency: '₽', autoCopy: true }
 
 /** Закрыть идущий отрезок моментом at; меньше секунды — случайное нажатие, не храним */
 const closeRunning = (entries: Entry[], at: number) =>

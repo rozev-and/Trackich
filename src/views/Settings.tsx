@@ -1,6 +1,8 @@
+import { Capacitor } from '@capacitor/core'
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, Bell, Check, ChevronDown, ChevronRight, CircleHelp, Coins, Database, Download, FilePlus, Heart, ImagePlus, Moon, Palette, Sheet as TableIcon, Sun, SunMoon, Undo2, Upload } from 'lucide-react'
 import { exportCsv } from '../lib/csv'
+import { copyNow, copyStatus } from '../lib/autocopy'
 import { shareFile } from '../lib/share'
 import { useStore, exportData, archiveName, parseArchive, keepBeforeRestore, beforeRestore, type Archive, type Mode, type SettingsSection } from '../store'
 import { plural } from '../lib/time'
@@ -309,6 +311,29 @@ function MoneySettings() {
 }
 
 /** Данные: сколько всего, архив, таблица, восстановление */
+/** Копия на телефоне: переключатель и когда сохранялась */
+function AutoCopyRow() {
+  const { prefs, setPrefs } = useStore()
+  const [st, setSt] = useState(copyStatus)
+  const when = st && new Date(st.at).toLocaleString('ru', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+  const hint = !prefs.autoCopy ? 'Выключено — при удалении приложения всё сотрётся' : !st ? 'Ещё не сохранялась' : st.ok ? `Сохранена ${when}` : 'Не получилось сохранить — выгрузи данные вручную'
+  return (
+    <Row
+      title="Копия на телефоне"
+      hint={hint}
+      help={<>Приложение само хранит копию всех данных в папке <b>{st?.file ?? 'Documents/TRACKICH'}</b>. При удалении приложения Android стирает его данные, а эту папку — нет. После переустановки: «Восстановить из архива» и выбери файл оттуда.</>}
+    >
+      <Toggle
+        on={prefs.autoCopy}
+        onChange={(on) => {
+          setPrefs({ autoCopy: on })
+          if (on) void copyNow().then(() => setSt(copyStatus()))
+        }}
+      />
+    </Row>
+  )
+}
+
 function DataSettings() {
   const { projects, tasks, entries, importData, mergeData, go } = useStore()
   const file = useRef<HTMLInputElement>(null)
@@ -365,6 +390,7 @@ function DataSettings() {
           onClick={() => void shareFile(archiveName(), exportData(), 'application/json').then(saved)}
         />
         <LinkRow icon={<TableIcon size={18} />} title="Таблица для Excel" hint="CSV: каждый отрезок времени строкой" onClick={() => void exportCsv().then(saved)} />
+        {Capacitor.isNativePlatform() && <AutoCopyRow />}
       </Group>
 
       <Group title="Загрузить">
