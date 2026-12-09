@@ -11,6 +11,7 @@ Everything stays on your phone: no account, no server, no ads.
 
 [![Release](https://img.shields.io/github/v/release/rozev-and/Trackich?style=flat-square&color=d71921&label=version)](https://github.com/rozev-and/Trackich/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/rozev-and/Trackich/total?style=flat-square&color=333&label=downloads)](https://github.com/rozev-and/Trackich/releases)
+[![License](https://img.shields.io/badge/license-PolyForm_NC-333?style=flat-square)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-333?style=flat-square&logo=android&logoColor=white)](https://github.com/rozev-and/Trackich/releases/latest/download/TRACKICH.apk)
 
 [Русский](README.md) · **English**
@@ -62,3 +63,11 @@ npm run app:apk    # APK in TRACKICH.apk
 ```
 
 React, TypeScript, Vite, Tailwind, Capacitor.
+
+<br>
+
+<div align="center">
+
+<sub>Made by <a href="https://github.com/rozev-and">@rozev-and</a> · <a href="LICENSE">PolyForm Noncommercial 1.0.0</a></sub>
+
+</div>
