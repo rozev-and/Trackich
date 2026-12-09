@@ -11,12 +11,12 @@ import { periodStart, sumMs } from './time'
  * копит их как действия, а приложение забирает их через consumeActions()
  */
 interface Action {
-  type: 'start' | 'stop'
+  type: 'start' | 'stop' | 'pause' | 'finish'
   taskId?: string
   at: number
 }
 interface TimerNotification {
-  show(o: { title: string; text: string; start: number; color: string }): Promise<void>
+  show(o: { taskId: string; title: string; text: string; start: number; color: string; paused: boolean; elapsed: number }): Promise<void>
   hide(): Promise<void>
   consumeActions(): Promise<{ actions: Action[] }>
   setWidget(o: { taskId: string | null; title: string; text: string; running: boolean; start: number; color: string }): Promise<void>
@@ -34,9 +34,18 @@ async function pullActions() {
   const { actions } = await Native.consumeActions()
   for (const a of actions) {
     const s = useStore.getState()
+    const run = running(s)
     if (a.type === 'stop') {
-      const run = running(s)
       if (run && run.start < a.at) s.stop(a.at)
+    } else if (a.type === 'pause') {
+      // «Стоп» в уведомлении: пауза ровно с момента нажатия, даже если приложение открыли позже
+      if (run && run.start < a.at) {
+        s.stop()
+        s.updateEntry(run.id, { end: a.at })
+      }
+    } else if (a.type === 'finish') {
+      // «Завершить» на паузе: время уже записано, подход закончен
+      if (!run && s.paused) s.setPaused(null)
     } else if (a.taskId && s.tasks.some((t) => t.id === a.taskId)) {
       if (running(s)?.taskId !== a.taskId) s.start(a.taskId, a.at)
     }
@@ -99,10 +108,19 @@ export async function startNotifications() {
     const projectOf = (id?: string) => s.projects.find((p) => p.id === taskOf(id)?.projectId)
     const color = accent()
 
-    // уведомление идущего таймера
-    const task = taskOf(run?.taskId)
-    timerN(run && task ? JSON.stringify([run.id, task.name, projectOf(task.id)?.name, color]) : '', () =>
-      run && task ? Native.show({ title: task.name, text: projectOf(task.id)?.name ?? '', start: run.start, color }) : Native.hide(),
+    // уведомление таймера: идёт — хронометр всего подхода; на паузе — замершее время; кнопки «Стоп/Старт» и «Завершить»
+    const sid = run?.taskId ?? s.paused?.taskId
+    const task = taskOf(sid)
+    const done = s.paused && s.paused.taskId === sid ? s.paused.ids.reduce((a, id) => {
+      const e = s.entries.find((x) => x.id === id)
+      return a + (e && e.end !== null ? e.end - e.start : 0)
+    }, 0) : 0
+    const paused = !run
+    const start = run ? run.start - done : 0
+    timerN(task ? JSON.stringify([task.id, task.name, projectOf(task.id)?.name, color, paused, start, paused ? done : 0]) : '', () =>
+      task
+        ? Native.show({ taskId: task.id, title: task.name, text: projectOf(task.id)?.name ?? '', start, color, paused, elapsed: done })
+        : Native.hide(),
     )
 
     // недавние дела: для виджета (последнее) и ярлыков на иконке (три последних)
