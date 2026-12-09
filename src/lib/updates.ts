@@ -1,8 +1,8 @@
 // Новые версии TRACKICH — как в MUSICH.
 //
-// Раз в сутки спрашиваем GitHub, какой последний релиз в официальном репозитории. Уходит только запрос
+// При открытии приложения (не чаще раза в полчаса) спрашиваем GitHub, какой последний релиз в официальном репозитории. Уходит только запрос
 // «какая версия последняя» — о человеке и его данных ничего. Новее нашей (__APP_VERSION__ из package.json) —
-// в настройках плашка «Вышло обновление»: что нового и кнопка на страницу релиза, где лежит APK.
+// в настройках плашка «Вышло обновление», а на телефон — одно уведомление на каждую новую версию.
 //
 // Как выпустить обновление: поднять version в package.json, собрать APK, на GitHub создать релиз
 // с тегом v0.2.0 (та же версия), в описании — что нового, файлом — APK.
@@ -12,8 +12,8 @@
 // предлагался бы всем как обновление.
 
 const REPO = 'rozev-and/Trackich'
-const CACHE_KEY = 'trackich-upd-latest' // { at, v, url, notes } — чтобы не спрашивать GitHub чаще раза в сутки
-const DAY = 24 * 3600_000
+const CACHE_KEY = 'trackich-upd-latest' // { at, v, url, notes } — чтобы не спрашивать GitHub при каждом переключении на приложение
+const FRESH = 30 * 60_000 // ответ GitHub годен полчаса
 const TAG = import.meta.env.VITE_RELEASE_TAG || 'v' // приставка тега: v0.2.0
 // v0.2.0, v0.2 — да; v-что-то, vbeta — нет
 const ours = (tag: string) => tag.startsWith(TAG) && /^\d+(\.\d+){0,2}$/.test(tag.slice(TAG.length))
@@ -32,11 +32,11 @@ export function newer(a: string, b: string) {
   return false
 }
 
-/** Последний релиз на GitHub — из запомненного, если спрашивали меньше суток назад */
+/** Последний релиз на GitHub — из запомненного, если спрашивали меньше получаса назад */
 async function latestRelease(): Promise<Release | null> {
   try {
     const c = JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null') as (Release & { at: number }) | null
-    if (c && Date.now() - c.at < DAY) return c.v ? c : null
+    if (c && Date.now() - c.at < FRESH) return c.v ? c : null
   } catch {
     /* испорченная запись — спросим заново */
   }
@@ -46,7 +46,7 @@ async function latestRelease(): Promise<Release | null> {
     const list = r.ok ? ((await r.json()) as { tag_name?: string; html_url?: string; body?: string | null; draft?: boolean; prerelease?: boolean }[]) : []
     // GitHub отдаёт новые первыми; черновики и пробные пропускаем
     const j = list.find((x) => !x.draft && !x.prerelease && ours(x.tag_name ?? ''))
-    // своих релизов ещё нет: это ответ, а не ошибка, запоминаем на сутки
+    // своих релизов ещё нет: это ответ, а не ошибка, запоминаем
     if (!j) {
       localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), v: '', url: '', notes: '' }))
       return null
@@ -55,8 +55,8 @@ async function latestRelease(): Promise<Release | null> {
     localStorage.setItem(CACHE_KEY, JSON.stringify({ ...out, at: Date.now() }))
     return out.v ? out : null
   } catch {
-    // нет сети или GitHub не ответил — попробуем через час, а не через сутки
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now() - DAY + 3600_000, v: '', url: '', notes: '' }))
+    // нет сети или GitHub не ответил — спросим при следующем открытии через полчаса
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), v: '', url: '', notes: '' }))
     return null
   }
 }
