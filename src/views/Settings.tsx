@@ -558,7 +558,7 @@ export function Settings() {
 const SUPPORT: { label: string; url: string }[] = [
   { label: 'Boosty', url: 'https://boosty.to/andropov_ai' },
   { label: 'CloudTips', url: '' },
-].filter((l) => l.url)
+].filter((l) => l.url && false) // в этой версии доната нет
 
 /** «TRACKICH 0.1.0 · Поддержать» — одной строкой внизу настроек; «Поддержать» — шторка со ссылками на донат */
 function AppFooter() {

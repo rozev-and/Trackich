@@ -242,8 +242,6 @@ export const useStore = create<State>()((set, get) => ({
     const now = Date.now()
     const entries = closeRunning(s.entries, at ?? now)
     if (at !== undefined) return set({ entries, pomo: null, paused: null })
-    // без помодоро стоп сразу записывает время — паузы нет
-    if (!(open && s.pomo && s.pomo.taskId === open.taskId)) return set({ entries, paused: null })
     // пауза: отрезок закрыт, но подход (все отрезки дела) ждёт «сохранить» или «очистить»
     const prev = s.paused
     const ids = open ? [...(prev && prev.taskId === open.taskId ? prev.ids : []), open.id] : []
