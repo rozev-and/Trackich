@@ -1,0 +1,110 @@
+# Релиз TRACKICH на GitHub: тег → APK, подписанный ключом, в релизе с тем же именем.
+#
+#   git tag -a v0.2.0 -m "что нового" && git push origin v0.2.0
+#
+# Тег v… — сборка из ветки main, тег p… — из своей ветки; у каждой сборки обновления только из релизов
+# со своей приставкой (VITE_RELEASE_TAG, см. src/lib/updates.ts). Версия в теге должна совпадать с package.json.
+# Текст тега (-m "…") становится описанием релиза — его приложение показывает как «что нового».
+#
+# Ключ подписи — в секретах репозитория (Settings → Secrets and variables → Actions):
+#   ANDROID_KEYSTORE (файл .jks в base64), ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
+# Без них релиз не собирается: APK с другим ключом не встал бы поверх установленного.
+name: release
+
+on:
+  push:
+    tags: ['v*', 'p*']
+
+permissions:
+  contents: write # создать релиз и выложить файлы
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.ref_name }}
+      KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # нужны ветки — проверить, откуда тег
+
+      - name: Тег, ветка и версия сходятся
+        id: tag
+        run: |
+          case "$TAG" in
+            v*) prefix=v; branch=main ;;
+            p*) prefix=p; branch= ;;
+            *) echo "::error::Непонятный тег $TAG"; exit 1 ;;
+          esac
+          version="${TAG#$prefix}"
+          pkg="$(node -p "require('./package.json').version")"
+          if [ "$version" != "$pkg" ]; then
+            echo "::error::Тег $TAG, а в package.json версия $pkg — подними version и поставь тег заново"; exit 1
+          fi
+          # v — только с main; p — только не с main (своя ветка)
+          if [ -n "$branch" ] && ! git merge-base --is-ancestor "$GITHUB_SHA" "origin/$branch"; then
+            echo "::error::Тег $TAG стоит не на ветке $branch"; exit 1
+          fi
+          if [ -z "$branch" ] && git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Тег $TAG стоит на main — для main теги v…"; exit 1
+          fi
+          # текст тега — описание релиза («что нового» в приложении)
+          git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
+          git tag -l --format='%(contents)' "$TAG" > notes.md
+          echo "prefix=$prefix" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Есть ключ подписи
+        if: env.KEYSTORE == ''
+        run: |
+          echo "::error::Нет секрета ANDROID_KEYSTORE — без ключа APK не встанет поверх установленного"
+          exit 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Зависимости
+        run: npm ci --no-audit --no-fund
+      - name: Нет известных серьёзных дыр
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Интерфейс в приложение
+        env:
+          VITE_RELEASE_TAG: ${{ steps.tag.outputs.prefix }}
+        run: npm run app:sync
+
+      - name: APK
+        working-directory: android
+        env:
+          TRACKICH_KEYSTORE: ${{ runner.temp }}/trackich.jks
+          TRACKICH_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          TRACKICH_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          TRACKICH_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          echo "$KEYSTORE" | base64 -d > "$TRACKICH_KEYSTORE"
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          rm -f "$TRACKICH_KEYSTORE"
+          mkdir -p ../out
+          cp app/build/outputs/apk/release/app-release.apk ../out/TRACKICH.apk
+          cp app/build/outputs/apk/release/app-release.apk "../out/TRACKICH-$VERSION.apk"
+          cd ../out && sha256sum TRACKICH*.apk > SHA256SUMS.txt
+
+      - name: В релиз
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ env.TAG }}
+          body_path: notes.md
+          # «последним» на GitHub помечаем только общие релизы
+          make_latest: ${{ steps.tag.outputs.prefix == 'v' && 'legacy' || 'false' }}
+          files: |
+            out/TRACKICH.apk
+            out/TRACKICH-*.apk
+            out/SHA256SUMS.txt
