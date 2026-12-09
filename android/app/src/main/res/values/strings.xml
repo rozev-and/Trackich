@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">TRACKICH</string>
+    <string name="title_activity_main">TRACKICH</string>
+    <string name="package_name">app.timich</string>
+    <string name="custom_url_scheme">app.timich</string>
+    <string name="widget_description">Таймер последнего дела: старт и стоп прямо с рабочего стола</string>
+</resources>

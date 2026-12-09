@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-70 -70 140 140"><circle r="70" fill="#f4f4f4"/><g transform="scale(1)">
+  <rect x="-7" y="-41" width="14" height="9" rx="3" fill="#111111"/>
+  <rect x="-2.5" y="-34" width="5" height="6" fill="#111111"/>
+  <rect x="22" y="-28" width="9" height="7" rx="2.5" fill="#111111" transform="rotate(45 26.5 -24.5)"/>
+  <circle cx="0" cy="6" r="35" fill="#111111"/>
+  <circle cx="0" cy="6" r="28" fill="#f4f4f4"/>
+  <line x1="0.00" y1="-13.00" x2="0.00" y2="-18.00" stroke="#111111" stroke-width="2.6" stroke-linecap="round"/><line x1="10.75" y1="-12.62" x2="12.00" y2="-14.78" stroke="#111111" stroke-width="1.6" stroke-linecap="round"/><line x1="18.62" y1="-4.75" x2="20.78" y2="-6.00" stroke="#111111" stroke-width="1.6" stroke-linecap="round"/><line x1="19.00" y1="6.00" x2="24.00" y2="6.00" stroke="#111111" stroke-width="2.6" stroke-linecap="round"/><line x1="18.62" y1="16.75" x2="20.78" y2="18.00" stroke="#111111" stroke-width="1.6" stroke-linecap="round"/><line x1="10.75" y1="24.62" x2="12.00" y2="26.78" stroke="#111111" stroke-width="1.6" stroke-linecap="round"/><line x1="0.00" y1="25.00" x2="0.00" y2="30.00" stroke="#111111" stroke-width="2.6" stroke-linecap="round"/><line x1="-10.75" y1="24.62" x2="-12.00" y2="26.78" stroke="#111111" stroke-width="1.6" stroke-linecap="round"/><line x1="-18.62" y1="16.75" x2="-20.78" y2="18.00" stroke="#111111" stroke-width="1.6" stroke-linecap="round"/><line x1="-19.00" y1="6.00" x2="-24.00" y2="6.00" stroke="#111111" stroke-width="2.6" stroke-linecap="round"/><line x1="-18.62" y1="-4.75" x2="-20.78" y2="-6.00" stroke="#111111" stroke-width="1.6" stroke-linecap="round"/><line x1="-10.75" y1="-12.62" x2="-12.00" y2="-14.78" stroke="#111111" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M0 6 L13 -9" stroke="#d71921" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="0" cy="6" r="4.5" fill="#d71921"/>
+  <circle cx="0" cy="6" r="1.6" fill="#111111"/></g></svg>

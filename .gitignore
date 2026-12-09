@@ -1,0 +1,28 @@
+node_modules
+dist
+*.apk
+android/app/build
+android/build
+android/.gradle
+android/local.properties
+
+# личное — не публиковать: архивы с настоящей историей и заметки
+бэкап.json
+import/
+АНАЛИЗ.md
+*.backup.json
+
+# ключи подписи и локальные настройки
+*.jks
+*.keystore
+*.p12
+.env.local
+.claude/
+android/.kotlin
+
+# собирается командой cap sync из dist — в репозитории не нужно
+android/app/src/main/assets/public
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/app/src/main/res/xml/config.xml
+android/capacitor-cordova-android-plugins
