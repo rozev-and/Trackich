@@ -566,7 +566,7 @@ function AppFooter() {
   return (
     <>
       <div className="label mt-6 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-ink-muted">
-        <span>TRACKICH {__APP_VERSION__}</span>
+        <span>TRACKICH {__APP_VERSION__} · pugov</span>
         {SUPPORT.length > 0 && (
           <>
             <span>·</span>
